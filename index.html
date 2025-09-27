@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taehoon's Team Manager 2000</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Arial',sans-serif;background:#f5f5f5;color:#333;display:flex;flex-direction:column;height:100vh;transition:0.3s;overflow:hidden;}
+header{padding:12px 20px;font-size:20px;font-weight:bold;color:#2c3e50;text-align:center;border-bottom:1px solid #ddd;}
+.container{display:flex;flex:1;overflow:hidden;}
+.canvas-container{flex:1;display:flex;justify-content:center;align-items:center;padding:10px;overflow:auto;background:#ecf0f1;}
+canvas{border-radius:15px;box-shadow:0 10px 25px rgba(0,0,0,0.15);}
+.sidebar{width:300px;background:#fff;padding:20px;display:flex;flex-direction:column;gap:15px;box-shadow:-2px 0 10px rgba(0,0,0,0.1);border-radius:15px 0 0 15px;overflow-y:auto;}
+.sidebar h2{font-size:16px;text-align:center;color:#2c3e50;}
+.card{background:#f8f8f8;padding:12px;border-radius:12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 3px 8px rgba(0,0,0,0.05);}
+.card label{font-size:13px;}
+.card input, .card select, .card input[type="color"], .card input[type="range"]{width:100%;padding:6px;border-radius:6px;border:1px solid #ccc;font-size:13px;}
+.range-label{display:flex;justify-content:space-between;font-size:12px;margin-top:2px;}
+button{background:#2980b9;color:#fff;border:none;border-radius:6px;padding:8px;cursor:pointer;font-weight:bold;transition:0.2s;}
+button:hover{background:#1c5980;}
+.toggle-guide{background:#f0f0f0;cursor:pointer;padding:6px;border-radius:6px;text-align:center;font-weight:bold;font-size:13px;}
+.guide{background:#fafafa;padding:10px;border-radius:8px;display:none;font-size:12px;line-height:1.4;box-shadow:0 3px 10px rgba(0,0,0,0.05);}
+.dark body, .dark .sidebar, .dark .card, .dark .guide{background:#222;color:#eee;}
+.dark button{background:#3498db;}
+.dark input, .dark select{background:#333;color:#eee;border:1px solid #555;}
+.modal{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;padding:16px;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,0.35);display:flex;flex-direction:column;gap:8px;min-width:240px;}
+.modal input, .modal select{width:100%;padding:6px;border-radius:6px;border:1px solid #ccc;font-size:13px;}
+</style>
+</head>
+<body>
+
+<header>Taehoon's Team Manager 2000</header>
+
+<div class="container">
+  <div class="canvas-container">
+    <canvas id="pitch" width="600" height="900"></canvas>
+  </div>
+
+  <div class="sidebar">
+    <h2>Customization</h2>
+    <div class="card">
+      <label>Formation Type:</label>
+      <select id="formationType"><option>General</option><option>Attack</option><option>Defense</option></select>
+      <label>Team Name:</label><input type="text" id="teamName" placeholder="Team Name">
+    </div>
+    <div class="card">
+      <label>Player Color:</label><input type="color" id="playerColor" value="#e74c3c">
+      <label>Ball Color:</label><input type="color" id="ballColor" value="#fff">
+      <label>Grass Pattern:</label>
+      <select id="grassPattern"><option value="solid">Solid</option><option value="stripes">Stripes</option><option value="checkered">Checkered</option></select>
+    </div>
+    <div class="card">
+      <div class="range-label"><span>Player Circle</span><span id="circleSizeLabel">28</span></div>
+      <input type="range" id="circleSize" min="20" max="50" value="28">
+      <div class="range-label"><span>Ball Size</span><span id="ballSizeLabel">14</span></div>
+      <input type="range" id="ballSize" min="8" max="30" value="14">
+    </div>
+    <div class="card">
+      <button id="downloadBtn">Download PNG</button>
+      <button id="darkModeBtn">Toggle Dark Mode</button>
+      <div class="toggle-guide">Coach's Guide</div>
+      <div class="guide">
+        <p>• Drag players or the ball to move.</p>
+        <p>• Double-click a player to edit number, name, position.</p>
+        <p>• Names and positions always visible.</p>
+        <p>• Customize grass, colors, circle/ball size, dark mode.</p>
+        <p>• Select formation type before downloading.</p>
+        <p>• Click 'Download PNG' to save your board.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Player Modal -->
+<div id="playerModal" class="modal">
+<label>Number</label><input id="modalNumber" type="text">
+<label>Name</label><input id="modalName" type="text">
+<label>Position</label>
+<select id="modalPosition">
+<option>GK</option><option>RWB</option><option>RB</option><option>RCB</option><option>CB</option>
+<option>LCB</option><option>LB</option><option>LWB</option><option>RDM</option><option>CDM</option>
+<option>LDM</option><option>RM</option><option>RCM</option><option>CM</option><option>LCM</option>
+<option>LM</option><option>CAM</option><option>AM</option><option>RW</option><option>LW</option>
+<option>SS</option><option>CF</option><option>ST</option><option>W</option>
+</select>
+<button id="saveBtn">Save</button>
+<button id="cancelBtn">Cancel</button>
+</div>
+
+<script>
+// Variables
+const canvas=document.getElementById('pitch'); const ctx=canvas.getContext('2d');
+const modal=document.getElementById('playerModal'); const modalNumber=document.getElementById('modalNumber');
+const modalName=document.getElementById('modalName'); const modalPosition=document.getElementById('modalPosition');
+const saveBtn=document.getElementById('saveBtn'); const cancelBtn=document.getElementById('cancelBtn');
+const formationTypeEl=document.getElementById('formationType'); const teamNameEl=document.getElementById('teamName');
+const playerColorEl=document.getElementById('playerColor'); const ballColorEl=document.getElementById('ballColor');
+const grassPatternEl=document.getElementById('grassPattern'); const darkModeBtn=document.getElementById('darkModeBtn');
+const circleSizeEl=document.getElementById('circleSize'); const ballSizeEl=document.getElementById('ballSize');
+const circleSizeLabel=document.getElementById('circleSizeLabel'); const ballSizeLabel=document.getElementById('ballSizeLabel');
+const guideToggle=document.querySelector('.toggle-guide'); const guide=document.querySelector('.guide');
+
+let R=parseInt(circleSizeEl.value), ballRadius=parseInt(ballSizeEl.value);
+let dragging=null, dragOffset={x:0,y:0}, editingPlayer=null;
+
+let players=[
+{x:300,y:820,number:'1',name:'GK',pos:'GK',color:playerColorEl.value},
+{x:110,y:650,number:'2',name:'RB',pos:'RB',color:playerColorEl.value},
+{x:210,y:650,number:'3',name:'CB',pos:'CB',color:playerColorEl.value},
+{x:300,y:650,number:'4',name:'CB',pos:'CB',color:playerColorEl.value},
+{x:390,y:650,number:'5',name:'LB',pos:'LB',color:playerColorEl.value},
+{x:150,y:460,number:'6',name:'CM',pos:'CM',color:playerColorEl.value},
+{x:300,y:460,number:'7',name:'CM',pos:'CM',color:playerColorEl.value},
+{x:450,y:460,number:'8',name:'CM',pos:'CM',color:playerColorEl.value},
+{x:150,y:260,number:'9',name:'LW',pos:'LW',color:playerColorEl.value},
+{x:300,y:200,number:'10',name:'ST',pos:'ST',color:playerColorEl.value},
+{x:450,y:260,number:'11',name:'RW',pos:'RW',color:playerColorEl.value}
+];
+
+let ball={x:300,y:500,radius:ballRadius,color:ballColorEl.value};
+
+// Functions
+function drawPitch(){
+  ctx.fillStyle='#27ae60'; ctx.fillRect(0,0,600,900);
+  ctx.strokeStyle='rgba(255,255,255,0.3)'; ctx.lineWidth=2;
+  ctx.strokeRect(10,10,580,880);
+  ctx.beginPath(); ctx.moveTo(10,450); ctx.lineTo(590,450); ctx.stroke();
+  const name=teamNameEl.value.trim(); if(name){ctx.fillStyle='#fff'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center'; ctx.fillText(name,300,5);}
+}
+
+function drawPlayers(){
+  players.forEach(p=>{
+    ctx.beginPath(); ctx.fillStyle=p.color; ctx.arc(p.x,p.y,R,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,0.2)'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle='#fff'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(p.number,p.x,p.y);
+    ctx.fillStyle='#fff'; ctx.font='13px sans-serif'; ctx.textBaseline='top'; ctx.fillText(p.name+' ('+p.pos+')',p.x,p.y+R+2);
+  });
+  ctx.beginPath(); ctx.fillStyle=ball.color; ctx.arc(ball.x,ball.y,ball.radius,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,0.15)'; ctx.stroke();
+}
+
+function render(){ctx.clearRect(0,0,canvas.width,canvas.height); drawPitch(); drawPlayers();}
+render();
+
+// Events
+canvas.addEventListener('mousedown',e=>{const rect=canvas.getBoundingClientRect(); const mx=e.clientX-rect.left,my=e.clientY-rect.top;
+let hit=players.find(p=>Math.hypot(p.x-mx,p.y-my)<R); if(hit){dragging=hit; dragOffset.x=mx-hit.x; dragOffset.y=my-hit.y;}
+else if(Math.hypot(ball.x-mx,ball.y-my)<ball.radius){dragging=ball; dragOffset.x=mx-ball.x; dragOffset.y=my-ball.y;}});
+canvas.addEventListener('mousemove',e=>{if(dragging){const rect=canvas.getBoundingClientRect(); let mx=e.clientX-rect.left,my=e.clientY-rect.top;
+dragging.x=mx-dragOffset.x; dragging.y=my-dragOffset.y; render();}});
+canvas.addEventListener('mouseup',()=>{dragging=null;});
+
+canvas.addEventListener('dblclick',e=>{const rect=canvas.getBoundingClientRect(); const mx=e.clientX-rect.left,my=e.clientY-rect.top;
+let p=players.find(pl=>Math.hypot(pl.x-mx,pl.y-my)<R); if(p){editingPlayer=p; modalNumber.value=p.number; modalName.value=p.name; modalPosition.value=p.pos; modal.style.display='flex';}});
+
+saveBtn.addEventListener('click',()=>{if(!editingPlayer)return; editingPlayer.number=modalNumber.value; editingPlayer.name=modalName.value; editingPlayer.pos=modalPosition.value; modal.style.display='none'; editingPlayer=null; render();});
+cancelBtn.addEventListener('click',()=>{modal.style.display='none'; editingPlayer=null;});
+
+circleSizeEl.addEventListener('input',()=>{R=parseInt(circleSizeEl.value); circleSizeLabel.innerText=R; render();});
+ballSizeEl.addEventListener('input',()=>{ball.radius=parseInt(ballSizeEl.value); ballSizeLabel.innerText=ball.radius; render();});
+playerColorEl.addEventListener('input',()=>{players.forEach(p=>p.color=playerColorEl.value); render();});
+ballColorEl.addEventListener('input',()=>{ball.color=ballColorEl.value; render();});
+darkModeBtn.addEventListener('click',()=>{document.body.classList.toggle('dark'); render();});
+guideToggle.addEventListener('click',()=>{guide.style.display=(guide.style.display==='none')?'block':'none';});
+
+document.getElementById('downloadBtn').addEventListener('click',()=>{
+  const out=document.createElement('canvas'); out.width=600; out.height=900; const octx=out.getContext('2d');
+  octx.fillStyle='#27ae60'; octx.fillRect(0,0,600,900);
+  octx.strokeStyle='rgba(255,255,255,0.3)'; octx.lineWidth=2; octx.strokeRect(10,10,580,880);
+  octx.beginPath(); octx.moveTo(10,450); octx.lineTo(590,450); octx.stroke();
+  const name=teamNameEl.value.trim(); if(name){octx.fillStyle='#fff'; octx.font='bold 20px sans-serif'; octx.textAlign='center'; octx.fillText(name,300,5);}
+  players.forEach(p=>{octx.beginPath(); octx.fillStyle=p.color; octx.arc(p.x,p.y,R,0,Math.PI*2); octx.fill();
+  octx.strokeStyle='rgba(0,0,0,0.2)'; octx.lineWidth=1.5; octx.stroke();
+  octx.fillStyle='#fff'; octx.font='bold 16px sans-serif'; octx.textAlign='center'; octx.textBaseline='middle'; octx.fillText(p.number,p.x,p.y);
+  octx.fillStyle='#fff'; octx.font='13px sans-serif'; octx.textBaseline='top'; octx.fillText(p.name+' ('+p.pos+')',p.x,p.y+R+2);});
+  octx.beginPath(); octx.fillStyle=ball.color; octx.arc(ball.x,ball.y,ball.radius,0,Math.PI*2); octx.fill();
+  const link=document.createElement('a'); link.href=out.toDataURL('image/png'); link.download=formationTypeEl.value+'_Formation.png'; link.click();
+});
+</script>
+</body>
+</html>
